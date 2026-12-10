@@ -1,5 +1,7 @@
 # DREAMCATCHER – Audio Drama Mindscape Simulator
 
+Aktuell: **2.4** · [Änderungen und Hinweise](docs/releases/2.4.md)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dunkel.png">
   <img src="docs/logo-hell.png" alt="Stromschlag Audio" height="64">

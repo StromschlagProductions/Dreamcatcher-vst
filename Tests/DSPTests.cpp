@@ -10,6 +10,15 @@ static std::vector<float> render(double fs,int mode,bool split)
  for(float x:l)CHECK(std::isfinite(x)&&std::abs(x)<16.01f);return l;
 }
 int main(){NoDenormals denormals;
+ for (int mode=0;mode<dch::kNumModes;++mode) for(double width:{0.,1.,2.}) {
+  auto mono=std::make_unique<dch::Engine>(), stereo=std::make_unique<dch::Engine>();
+  mono->setMode(mode);stereo->setMode(mode);mono->prepare(48000);stereo->prepare(48000);
+  for(int n=0;n<48000;++n){float m=float(.1*sin(n*.03)),l=m,r=m;
+   mono->process(&m,nullptr,1,1,1,1,width);stereo->process(&l,&r,1,1,1,1,width);
+   CHECK(std::abs(m-.5f*(l+r))<1e-6f);
+  }
+ }
+
  for(double fs:{22050.,44100.,48000.,96000.,192000.})for(int mode=0;mode<dch::kNumModes;++mode)CHECK(render(fs,mode,false)==render(fs,mode,true));
  auto e=std::make_unique<dch::Engine>();e->setMode(dch::kDream);e->prepare(48000);{NoAllocations guard;e->reset();}
  // Dream tail must decay to silence without a sustained noise floor, with ducking both off/on.

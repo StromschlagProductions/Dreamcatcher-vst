@@ -375,9 +375,13 @@ private:
 struct Biquad
 {
     double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+    bool designed = false, lastHighpass = false;
+    double lastHz = 0, lastRate = 0;
     void set (bool highpass, double hz, double sampleRate)
     {
         hz = std::max (10.0, std::min (hz, sampleRate * 0.45));
+        if (designed && highpass == lastHighpass && hz == lastHz && sampleRate == lastRate) return;
+        designed = true; lastHighpass = highpass; lastHz = hz; lastRate = sampleRate;
         const double w = 2.0 * 3.14159265358979323846 * hz / sampleRate;
         const double cs = std::cos (w), alpha = std::sin (w) / (2.0 * 0.70710678);
         const double a0 = 1.0 + alpha;
@@ -1030,7 +1034,7 @@ public:
             // 8. Fader: unbearbeitet <-> voller Effekt
             l = safe (outDryL * (1.0 - amount) + l * amount);
             r = safe (outDryR * (1.0 - amount) + r * amount);
-            left[i] = (float) l;
+            left[i] = (float) (right != nullptr ? l : 0.5 * (l + r));
             if (right != nullptr) right[i] = (float) r;
         }
     }

@@ -13,5 +13,14 @@ int main(){juce::ScopedJuceInitialiser_GUI init;auto p=std::make_unique<Dreamcat
  });
  juce::MessageManager::getInstance()->runDispatchLoop();
 
+ { auto bypass=std::make_unique<DreamcatcherProcessor>();
+   auto* mode=bypass->apvts.getParameter("mode");mode->setValueNotifyingHost(mode->convertTo0to1(dch::kGhost));
+   bypass->prepareToPlay(48000,64);const int delay=bypass->getLatencySamples();CHECK(delay>0);
+   juce::AudioBuffer<float> impulse(2,64);int found=-1;
+   for(int base=0;base<delay+128;base+=64){impulse.clear();if(base==0){impulse.setSample(0,0,.25f);impulse.setSample(1,0,-.25f);}
+     {NoAllocations guard;bypass->processBlockBypassed(impulse,midi);}
+     for(int i=0;i<64;++i){const float expected=base+i==delay?.25f:0.f;CHECK(std::abs(impulse.getSample(0,i)-expected)<1e-6f);CHECK(std::abs(impulse.getSample(1,i)+expected)<1e-6f);if(expected!=0)found=base+i;}}
+   CHECK(found==delay);
+ }
  auto* duck=p->apvts.getParameter("duck");duck->setValueNotifyingHost(.75f);juce::MemoryBlock state;p->getStateInformation(state);duck->setValueNotifyingHost(0);p->setStateInformation(state.getData(),(int)state.getSize());CHECK(std::abs(p->apvts.getRawParameterValue("duck")->load()-.75f)<1e-5f);
  puts("Dreamcatcher processor: reset/callback allocations, mode switching and ducking state roundtrip passed");}

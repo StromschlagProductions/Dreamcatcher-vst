@@ -89,3 +89,10 @@ target_include_directories(DreamcatcherScreenshot PRIVATE Source $<TARGET_PROPER
 target_compile_definitions(DreamcatcherScreenshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 PLUGIN_VERSION_TEXT="${DCH_VERSION}")
 target_link_libraries(DreamcatcherScreenshot PRIVATE Dreamcatcher)
 set_target_properties(DreamcatcherScreenshot PROPERTIES EXCLUDE_FROM_ALL TRUE)
+
+# Preserve the upstream MIT notice in every distributable VST3 bundle.
+if(TARGET Dreamcatcher_VST3)
+    add_custom_command(TARGET Dreamcatcher_VST3 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Dreamcatcher_VST3>/../Resources"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/LICENSES/airwindows-MIT.txt" "$<TARGET_FILE_DIR:Dreamcatcher_VST3>/../Resources/airwindows-MIT.txt")
+endif()

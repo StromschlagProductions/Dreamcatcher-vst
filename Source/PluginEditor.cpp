@@ -4,9 +4,6 @@
 namespace
 {
 juce::String u8 (const char* s) { return juce::String (juce::CharPointer_UTF8 (s)); }
-const char* kThemeProp = "theme";   // 0 = dunkel, 1 = hell (wird mit dem Projekt gespeichert)
-const char* kUiWProp = "uiW";
-const char* kUiHProp = "uiH";
 
 juce::String modeDescription (int m)
 {
@@ -124,7 +121,7 @@ DreamcatcherEditor::DreamcatcherEditor (DreamcatcherProcessor& p) : AudioProcess
         c->setFixedAspectRatio ((double) kBaseW / (double) kBaseH);
 
     logo = juce::ImageCache::getFromMemory (BinaryData::logo_png, BinaryData::logo_pngSize);
-    theme = (int) processor.apvts.state.getProperty (kThemeProp, 0) == 1 ? lightTheme() : darkTheme();
+    theme = processor.uiTheme.load() == 1 ? lightTheme() : darkTheme();
     setLookAndFeel (&look);
 
     const auto modes = DreamcatcherProcessor::modeNames();
@@ -159,7 +156,7 @@ DreamcatcherEditor::DreamcatcherEditor (DreamcatcherProcessor& p) : AudioProcess
     themeButton.onClick = [this]
     {
         theme = theme.dark ? lightTheme() : darkTheme();
-        processor.apvts.state.setProperty (kThemeProp, theme.dark ? 0 : 1, nullptr);
+        processor.uiTheme.store (theme.dark ? 0 : 1);
         applyTheme();
     };
     content.addAndMakeVisible (themeButton);
@@ -177,8 +174,8 @@ DreamcatcherEditor::DreamcatcherEditor (DreamcatcherProcessor& p) : AudioProcess
     applyTheme();
     updateModeButtons();
 
-    const int savedW = (int) processor.apvts.state.getProperty (kUiWProp, kBaseW);
-    const int savedH = (int) processor.apvts.state.getProperty (kUiHProp, kBaseH);
+    const int savedW = processor.uiWidth.load();
+    const int savedH = processor.uiHeight.load();
     setSize (juce::jlimit (kBaseW / 2, kBaseW * 3, savedW), juce::jlimit (kBaseH / 2, kBaseH * 3, savedH));
     sizeReady = true;
     startTimerHz (15);
@@ -392,8 +389,8 @@ void DreamcatcherEditor::resized()
 {
     if (sizeReady)
     {
-        processor.apvts.state.setProperty (kUiWProp, getWidth(), nullptr);
-        processor.apvts.state.setProperty (kUiHProp, getHeight(), nullptr);
+        processor.uiWidth.store (getWidth());
+        processor.uiHeight.store (getHeight());
     }
     uiScale = std::min ((float) getWidth() / kBaseW, (float) getHeight() / kBaseH);
     content.setTransform (juce::AffineTransform::scale (uiScale));

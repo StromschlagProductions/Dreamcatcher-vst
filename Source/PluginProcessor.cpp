@@ -60,7 +60,9 @@ bool DreamcatcherProcessor::isBusesLayoutSupported (const BusesLayout& layouts) 
     return in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo();
 }
 
-void DreamcatcherProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void DreamcatcherProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) { processAudio (buffer, false); }
+void DreamcatcherProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) { processAudio (buffer, true); }
+void DreamcatcherProcessor::processAudio (juce::AudioBuffer<float>& buffer, bool bypassed)
 {
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
@@ -75,7 +77,7 @@ void DreamcatcherProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     engine.setMode (juce::roundToInt ((float) dch::finiteClamp (pMode->load(), 0, dch::kNumModes - 1, 0)));
     float* l = buffer.getWritePointer (0);
     float* r = numCh > 1 ? buffer.getWritePointer (1) : nullptr;
-    engine.process (l, r, numSamples, (double) pDream->load(), (double) pHall->load(), (double) pEcho->load(), (double) pWidth->load(), (double) pDuck->load());
+    engine.process (l, r, numSamples, bypassed ? 0.0 : (double) pDream->load(), (double) pHall->load(), (double) pEcho->load(), (double) pWidth->load(), (double) pDuck->load());
 
     if (engine.latencySamples() != reportedLatency.load())
     {
@@ -86,15 +88,24 @@ void DreamcatcherProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
 
 void DreamcatcherProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    if (auto xml = apvts.copyState().createXml())
-        copyXmlToBinary (*xml, destData);
+    auto state = apvts.copyState();
+    state.setProperty ("theme", uiTheme.load(), nullptr);
+    state.setProperty ("uiW", uiWidth.load(), nullptr);
+    state.setProperty ("uiH", uiHeight.load(), nullptr);
+    if (auto xml = state.createXml()) copyXmlToBinary (*xml, destData);
 }
 
 void DreamcatcherProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        {
+            auto state = juce::ValueTree::fromXml (*xml);
+            uiTheme.store ((int) state.getProperty ("theme", 0) == 1 ? 1 : 0);
+            uiWidth.store (juce::jlimit (340, 2040, (int) state.getProperty ("uiW", 680)));
+            uiHeight.store (juce::jlimit (210, 1260, (int) state.getProperty ("uiH", 420)));
+            apvts.replaceState (state);
+        }
 }
 
 juce::AudioProcessorEditor* DreamcatcherProcessor::createEditor() { return new DreamcatcherEditor (*this); }
